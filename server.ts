@@ -3,7 +3,7 @@ import { IgnorePattern, jwtMiddleware } from 'jwt-middleware/mod.ts';
 import { oakCors } from 'cors/mod.ts';
 
 import { APP_PORT } from './config.ts';
-import { getAuthToken, secretKey } from './utils/utils.ts';
+import { requireExpiry, secretKey } from './utils/utils.ts';
 import schemaRouter from './routes/schema.ts';
 
 const ignorePatterns: IgnorePattern[] = [
@@ -26,6 +26,7 @@ app.use(
     key: secretKey,
     algorithm: 'HS256',
     ignorePatterns,
+    onSuccess: (_ctx, payload) => requireExpiry(payload),
   }),
 );
 
@@ -41,7 +42,3 @@ app.use(({ response }) => {
 app.listen({ port: Number(APP_PORT) });
 
 console.log(`Listening on port: ${APP_PORT}...`);
-
-// Get auth token
-const { token } = await getAuthToken();
-console.log('Auth Token:', token);

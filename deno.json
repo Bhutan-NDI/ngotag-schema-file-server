@@ -5,7 +5,9 @@
     "cache": "deno cache --lock=deno.lock --frozen=false server.ts",
     "lint": "deno lint",
     "fmt": "deno fmt",
-    "check": "deno check"
+    "check": "deno check",
+    "test": "deno test --allow-env --allow-read --allow-write",
+    "token": "deno run --allow-env --allow-read scripts/mint-token.ts"
   },
   "imports": {
     "std/": "https://deno.land/std@0.210.0/",
