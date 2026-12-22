@@ -17,7 +17,7 @@ const ignorePatterns: IgnorePattern[] = [
   },
 ];
 
-const app = new Application();
+export const app = new Application();
 
 app.use(oakCors({ origin: '*' }));
 
@@ -39,6 +39,9 @@ app.use(({ response }) => {
   response.body = '404 Not Found';
 });
 
-app.listen({ port: Number(APP_PORT) });
+// Listen only when run directly, so tests can import the app without a port.
+if (import.meta.main) {
+  app.listen({ port: Number(APP_PORT) });
 
-console.log(`Listening on port: ${APP_PORT}...`);
+  console.log(`Listening on port: ${APP_PORT}...`);
+}
