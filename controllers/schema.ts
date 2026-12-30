@@ -1,6 +1,10 @@
 import { Request, Response as Res } from 'oak/mod.ts';
-import { existsSync } from 'std/fs/mod.ts';
 import { basename, join, normalize } from 'std/path/mod.ts';
+import {
+  createSchemaFile,
+  isValidSchemaId,
+  SCHEMAS_DIR,
+} from '../utils/schema-store.ts';
 
 export default {
   createSchema: async ({
@@ -11,9 +15,9 @@ export default {
     request: Request;
   }) => {
     const { value } = request.body({ type: 'json' });
-    const data: { schemaId: string; schema: object } = await value;
+    const data: { schemaId: unknown; schema: object } = await value;
 
-    if (!data.schemaId || !data.schema) {
+    if (!data?.schemaId || !data.schema) {
       response.status = 400;
       response.body = {
         success: false,
@@ -23,13 +27,25 @@ export default {
       return;
     }
 
-    const filePath = `schemas/${data?.schemaId}.json`;
+    if (!isValidSchemaId(data.schemaId)) {
+      response.status = 400;
+      response.body = {
+        success: false,
+        message: 'Invalid schema id',
+        data: null,
+      };
+      return;
+    }
 
-    const pathFound = existsSync(filePath);
+    const created = await createSchemaFile(
+      SCHEMAS_DIR,
+      data.schemaId,
+      data.schema,
+    );
 
-    if (pathFound) {
+    if (!created) {
       console.log(
-        `Schema already exists in the system with id: ${data?.schemaId}}`,
+        `Schema already exists in the system with id: ${data.schemaId}`,
       );
       response.status = 400;
       response.body = {
@@ -40,13 +56,7 @@ export default {
       return;
     }
 
-    console.log(`Creating schema with id: ${data?.schemaId} on system`);
-
-    await Deno.writeTextFile(
-      filePath,
-      JSON.stringify(data.schema, null, 2),
-      {},
-    );
+    console.log(`Created schema with id: ${data.schemaId} on system`);
 
     response.body = {
       success: true,
@@ -65,9 +75,9 @@ export default {
       const url = new URL(request.url);
       const schemaId = basename(decodeURIComponent(url.pathname));
 
-      const basePath = join(Deno.cwd(), 'schemas');
+      const basePath = SCHEMAS_DIR;
 
-      if (!/^[\w-]+$/.test(schemaId)) {
+      if (!isValidSchemaId(schemaId)) {
         response.status = 400;
         response.body = { message: 'Invalid schema id' };
         return;

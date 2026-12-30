@@ -3,7 +3,7 @@ import { IgnorePattern, jwtMiddleware } from 'jwt-middleware/mod.ts';
 import { oakCors } from 'cors/mod.ts';
 
 import { APP_PORT } from './config.ts';
-import { getAuthToken, secretKey } from './utils/utils.ts';
+import { requireExpiry, secretKey } from './utils/utils.ts';
 import schemaRouter from './routes/schema.ts';
 
 const ignorePatterns: IgnorePattern[] = [
@@ -17,7 +17,7 @@ const ignorePatterns: IgnorePattern[] = [
   },
 ];
 
-const app = new Application();
+export const app = new Application();
 
 app.use(oakCors({ origin: '*' }));
 
@@ -26,6 +26,7 @@ app.use(
     key: secretKey,
     algorithm: 'HS256',
     ignorePatterns,
+    onSuccess: (_ctx, payload) => requireExpiry(payload),
   }),
 );
 
@@ -38,10 +39,9 @@ app.use(({ response }) => {
   response.body = '404 Not Found';
 });
 
-app.listen({ port: Number(APP_PORT) });
+// Listen only when run directly, so tests can import the app without a port.
+if (import.meta.main) {
+  app.listen({ port: Number(APP_PORT) });
 
-console.log(`Listening on port: ${APP_PORT}...`);
-
-// Get auth token
-const { token } = await getAuthToken();
-console.log('Auth Token:', token);
+  console.log(`Listening on port: ${APP_PORT}...`);
+}
